@@ -1,5 +1,6 @@
-﻿import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { NotificationService } from './notification.service';
 import { AttendanceService } from './attendance.service';
 
 export type PartnerFinanceTransactionType =
@@ -43,6 +44,7 @@ export interface PartnerFinanceMonthlyLedger {
 export class PartnerFinanceService {
 
   private readonly supabase = inject(SupabaseService);
+  private readonly notificationService = inject(NotificationService);
 
   private readonly attendance = inject(AttendanceService);
   async getPartnerMonthlyLedger(
@@ -206,6 +208,13 @@ export class PartnerFinanceService {
         ? data[0]
         : data;
 
+    await this.notificationService.notifyFinancialAdmins(
+      'Partner repayment recorded',
+      'Partner ID: ' + params.partnerId +
+      ', amount: ₹' + Number(params.amount).toLocaleString('en-IN') +
+      (params.description ? ', note: ' + params.description : '')
+    );
+
     return {
       firmBalance:
         Number(row?.firm_balance ?? 0),
@@ -260,6 +269,14 @@ export class PartnerFinanceService {
       Array.isArray(data)
         ? data[0]
         : data;
+
+    await this.notificationService.notifyFinancialAdmins(
+      'Partner-paid firm expense recorded',
+      'Partner ID: ' + params.partnerId +
+      ', category: ' + params.category +
+      ', amount: ₹' + Number(params.amount).toLocaleString('en-IN') +
+      (params.description ? ', note: ' + params.description : '')
+    );
 
     return Number(
       row?.partner_outstanding ?? 0

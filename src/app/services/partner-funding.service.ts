@@ -1,5 +1,6 @@
-﻿import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { NotificationService } from './notification.service';
 import { AttendanceService } from './attendance.service';
 export interface FinancePartner {
   id: number;
@@ -22,6 +23,7 @@ export interface PartnerFundingResult {
 export class PartnerFundingService {
 
   private readonly supabase = inject(SupabaseService);
+  private readonly notificationService = inject(NotificationService);
   private readonly attendance = inject(AttendanceService);
 
   async getActivePartners(): Promise<FinancePartner[]> {
@@ -65,6 +67,13 @@ export class PartnerFundingService {
     if (!data || data.length === 0) {
       throw new Error('No result returned from funding transaction.');
     }
+
+    await this.notificationService.notifyFinancialAdmins(
+      'Partner funding added',
+      'Partner ID: ' + params.partnerId +
+      ', amount: ₹' + Number(params.amount).toLocaleString('en-IN') +
+      (params.description ? ', note: ' + params.description : '')
+    );
 
     return {
       ...data[0],

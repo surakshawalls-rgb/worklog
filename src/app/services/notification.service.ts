@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+﻿import { Injectable, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import {
   ActionPerformed,
@@ -236,6 +236,53 @@ export class NotificationService {
     if (error) throw error;
   }
 
+  /**
+   * Notify only the two approved finance administrator accounts.
+   * Rechecks their current role and active status before sending.
+   * Notification failures must never reverse or fail a finance transaction.
+   */
+  async notifyFinancialAdmins(
+    title: string,
+    message: string
+  ): Promise<void> {
+    try {
+      const { data, error } = await this.supabase.client
+        .from('users')
+        .select('id, role, is_active')
+        .in('id', [5, 12])
+        .eq('role', 'admin')
+        .eq('is_active', true);
+
+      if (error) {
+        throw error;
+      }
+
+      const recipients = (data ?? [])
+        .map((row: any) => Number(row.id))
+        .filter((id: number) => id === 5 || id === 12);
+
+      if (!recipients.length) {
+        console.warn(
+          '[Finance notification] No approved active admin recipients found.'
+        );
+        return;
+      }
+
+      await this.notifyUsers(
+        recipients,
+        title,
+        message,
+        'payment',
+        null,
+        null
+      );
+    } catch (error) {
+      console.error(
+        '[Finance notification] Transaction saved, but notification failed:',
+        error
+      );
+    }
+  }
   newMessage(
     name: string,
     message: string,

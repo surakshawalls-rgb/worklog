@@ -1,5 +1,6 @@
-﻿import { Injectable, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { NotificationService } from './notification.service';
 import { AttendanceService } from './attendance.service';
 
 export interface FirmFinanceCategory {
@@ -20,6 +21,7 @@ export interface FirmMoneyOutResult {
 })
 export class FirmExpenseService {
   private readonly supabase = inject(SupabaseService);
+  private readonly notificationService = inject(NotificationService);
 
   private readonly attendance = inject(AttendanceService);
   async getCategories(): Promise<FirmFinanceCategory[]> {
@@ -71,6 +73,13 @@ export class FirmExpenseService {
     if (!result) {
       throw new Error('No response received from firm finance transaction.');
     }
+
+    await this.notificationService.notifyFinancialAdmins(
+      'Firm money paid out',
+      'Category: ' + params.category +
+      ', amount: ₹' + Number(params.amount).toLocaleString('en-IN') +
+      (params.description ? ', note: ' + params.description : '')
+    );
 
     return {
       firm_transaction_id: result.firm_transaction_id,

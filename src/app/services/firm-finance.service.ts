@@ -1,6 +1,7 @@
-﻿
+
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from './supabase.service';
+import { NotificationService } from './notification.service';
 import { AttendanceService } from './attendance.service';
 
 export interface FirmFinanceTransaction {
@@ -35,6 +36,7 @@ export interface FirmFinanceDashboard {
 export class FirmFinanceService {
 
   private readonly supabase = inject(SupabaseService);
+  private readonly notificationService = inject(NotificationService);
 
   private readonly attendance = inject(AttendanceService);
   /**
@@ -167,6 +169,13 @@ export class FirmFinanceService {
     if (error) {
       throw error;
     }
+
+    await this.notificationService.notifyFinancialAdmins(
+      'Firm money received',
+      'Category: ' + params.category +
+      ', amount: ₹' + Number(params.amount).toLocaleString('en-IN') +
+      (params.description ? ', note: ' + params.description : '')
+    );
   }
 }
 
