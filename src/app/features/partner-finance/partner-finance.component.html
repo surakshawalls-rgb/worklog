@@ -1,4 +1,4 @@
-﻿<section class="partner-finance">
+<section class="partner-finance">
 
   <header class="finance-header">
 
@@ -265,7 +265,7 @@
                 </td>
 
                 <td>
-                  {{ transaction.description || '—' }}
+                  {{ transaction.description || transaction.category || '—' }}
                 </td>
 
                 <td>
@@ -510,4 +510,3 @@
   }
 
 </section>
-

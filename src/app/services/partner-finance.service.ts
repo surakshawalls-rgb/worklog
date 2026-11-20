@@ -16,6 +16,7 @@ export interface PartnerFinanceTransaction {
   transaction_month?: string | null;
   transaction_type: PartnerFinanceTransactionType;
   amount: number;
+  category?: string | null;
   description?: string | null;
   reference_id?: string | null;
   payment_mode?: string | null;
@@ -135,34 +136,80 @@ export class PartnerFinanceService {
     );
   }
 
+  /**
+   * Full passbook for one partner.
+   *
+   * Reads the same view as Firm Cash > Recent activity
+   * (firm_finance_transaction_history), filtered by partner, so every
+   * partner transaction shown there also appears in the passbook:
+   *   money_in           -> loan_received
+   *   expense_on_credit  -> expense_paid_by_partner
+   *   money_out          -> repayment
+   *
+   * Newest first. Pages through the view so no row is ever cut off.
+   */
   async getPartnerTransactions(
-    partnerId: string
+    partnerId: number
   ): Promise<PartnerFinanceTransaction[]> {
-    const token = localStorage.getItem('attendance_maintenance_token');
-    if (!token) {
-      throw new Error('Your session token is missing. Please log out and sign in again.');
-    }
 
-    const { data, error } = await this.supabase.client.functions.invoke(
-      'partner-finance-passbook',
-      {
-        body: { action: 'transactions', partner_id: partnerId },
-        headers: { Authorization: `Bearer ${token}` }
+    const pageSize = 1000;
+    const rows: any[] = [];
+
+    for (let from = 0; ; from += pageSize) {
+
+      const { data, error } =
+        await this.supabase.client
+          .from('firm_finance_transaction_history')
+          .select('*')
+          .eq('partner_id', partnerId)
+          .order('created_at', { ascending: false, nullsFirst: false })
+          .order('transaction_date', { ascending: false, nullsFirst: false })
+          .order('id', { ascending: false })
+          .range(from, from + pageSize - 1);
+
+      if (error) {
+        throw error;
       }
-    );
 
-    if (error) {
-      throw new Error(`Unable to load partner passbook: ${error.message}`);
+      rows.push(...(data ?? []));
+
+      if ((data?.length ?? 0) < pageSize) {
+        break;
+      }
     }
 
-    if (!data || !Array.isArray(data.data)) {
-      throw new Error(data?.error || 'The passbook service returned an invalid response.');
-    }
+    return rows.map(row => ({
+      id: String(row.id),
+      partner_id: String(row.partner_id),
+      transaction_date: row.transaction_date,
+      transaction_type: this.toPassbookType(row.transaction_type),
+      amount: Number(row.amount ?? 0),
+      category: row.category ?? null,
+      description: row.description ?? null,
+      reference_id: row.reference_id ?? null,
+      payment_mode: row.payment_mode ?? null,
+      created_at: row.created_at,
+      created_by: row.created_by != null ? String(row.created_by) : null
+    }));
+  }
 
-    return data.data.map((row: PartnerFinanceTransaction) => ({
-      ...row,
-      amount: Number(row.amount ?? 0)
-    })) as PartnerFinanceTransaction[];
+  private toPassbookType(
+    firmType: string
+  ): PartnerFinanceTransactionType {
+
+    switch (firmType) {
+      case 'money_in':
+        return 'loan_received';
+
+      case 'expense_on_credit':
+        return 'expense_paid_by_partner';
+
+      case 'money_out':
+        return 'repayment';
+
+      default:
+        return 'adjustment';
+    }
   }
 
   async repayPartner(params: {
@@ -283,5 +330,3 @@ export class PartnerFinanceService {
     );
   }
 }
-
-

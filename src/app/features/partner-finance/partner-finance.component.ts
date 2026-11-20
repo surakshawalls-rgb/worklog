@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   OnInit,
   ChangeDetectorRef,
@@ -23,7 +23,6 @@ import {
   PartnerFundingService,
   FinancePartner
 } from '../../services/partner-funding.service';
-import { AttendanceService } from '../../services/attendance.service';
 
 @Component({
   selector: 'app-partner-finance',
@@ -44,7 +43,6 @@ export class PartnerFinanceComponent
   private readonly funding =
     inject(PartnerFundingService);
 
-  private readonly attendance = inject(AttendanceService);
 
   private readonly cdr =
     inject(ChangeDetectorRef);
@@ -99,51 +97,20 @@ export class PartnerFinanceComponent
       this.partners =
         await this.funding.getActivePartners();
 
-      this.months =
-        await this.finance.getAvailableMonths();
-
-      if (
-        !this.selectedMonth &&
-        this.months.length
-      ) {
-        this.selectedMonth =
-          this.months[0];
+      // Default to the logged-in partner, otherwise the first partner,
+      // so the passbook always has someone selected.
+      if (this.selectedPartnerId === 0) {
+        this.selectedPartnerId =
+          this.funding.findPartnerForSession(this.partners)?.id
+          ?? this.partners[0]?.id
+          ?? 0;
       }
 
-      await this.loadLedger();
-
-      if (this.selectedPartnerId === 0 && this.partners.length) {
-        const user = this.attendance.getSession();
-
-        if (user) {
-          const normalize = (value: unknown): string =>
-            String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-
-          const username = normalize(user.username);
-          const userName = normalize(user.name);
-
-          let expectedPartnerName = '';
-
-          if (username === '9506629814') {
-            expectedPartnerName = 'pradeepvishwakarma';
-          } else if (username === '8090272727') {
-            expectedPartnerName = 'praveenpandey';
-          }
-
-          const matchingPartner = this.partners.find(partner => {
-            const partnerName = normalize(partner.partner_name);
-
-            return expectedPartnerName
-              ? partnerName === expectedPartnerName
-              : partnerName === userName || partnerName === username;
-          });
-
-          // Do not silently select the first partner if there is no match.
-          this.selectedPartnerId = matchingPartner?.id ?? 0;
-        }
-      }
-
-      await this.loadTransactions();
+      // Independent loads: a failing monthly ledger must not block the passbook.
+      await Promise.all([
+        this.loadMonthsAndLedger(),
+        this.loadTransactions()
+      ]);
 
     } catch (error) {
 
@@ -159,6 +126,35 @@ export class PartnerFinanceComponent
 
       this.loading = false;
       this.cdr.detectChanges();
+    }
+  }
+
+  private async loadMonthsAndLedger(): Promise<void> {
+
+    try {
+
+      this.months =
+        await this.finance.getAvailableMonths();
+
+      if (
+        !this.selectedMonth &&
+        this.months.length
+      ) {
+        this.selectedMonth =
+          this.months[0];
+      }
+
+      await this.loadLedger();
+
+    } catch (error) {
+
+      console.error(
+        '[PartnerFinance] ledger error',
+        error
+      );
+
+      this.errorMessage =
+        'Unable to load the monthly ledger.';
     }
   }
 
@@ -191,9 +187,7 @@ export class PartnerFinanceComponent
       this.transactions =
         await this.finance
           .getPartnerTransactions(
-            String(
-              this.selectedPartnerId
-            )
+            this.selectedPartnerId
           );
 
     } catch (error) {
@@ -552,7 +546,3 @@ export class PartnerFinanceComponent
       .slice(0, 10);
   }
 }
-
-
-
-

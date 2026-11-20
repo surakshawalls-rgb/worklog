@@ -17,6 +17,12 @@ export interface PartnerFundingResult {
   partner_outstanding: number | string;
 }
 
+/** Login username (normalized) -> partner name (normalized). */
+const PARTNER_LOGIN_MAP: Record<string, string> = {
+  '9506629814': 'pradeepvishwakarma',
+  '8090272727': 'praveenpandey'
+};
+
 @Injectable({
   providedIn: 'root'
 })
@@ -38,6 +44,36 @@ export class PartnerFundingService {
     }
 
     return (data ?? []) as FinancePartner[];
+  }
+
+  /**
+   * Finds the partner that belongs to the logged-in user.
+   * The two partner logins are mapped explicitly; any other user is
+   * matched by comparing their name / username with the partner name.
+   * Returns undefined when nothing matches (never guesses).
+   */
+  findPartnerForSession(partners: FinancePartner[]): FinancePartner | undefined {
+    const user = this.attendance.getSession();
+
+    if (!user || partners.length === 0) {
+      return undefined;
+    }
+
+    const normalize = (value: unknown): string =>
+      String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const username = normalize(user.username);
+    const userName = normalize(user.name);
+
+    const explicitPartnerName = PARTNER_LOGIN_MAP[username];
+
+    return partners.find(partner => {
+      const partnerName = normalize(partner.partner_name);
+
+      return explicitPartnerName
+        ? partnerName === explicitPartnerName
+        : partnerName === userName || partnerName === username;
+    });
   }
 
   async addPartnerFunding(params: {
@@ -82,7 +118,3 @@ export class PartnerFundingService {
     };
   }
 }
-
-
-
-
