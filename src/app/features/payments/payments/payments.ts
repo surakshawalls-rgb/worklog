@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import {
   AttendanceService,
+  AttendanceRecord,
   Employee,
   Payment
 } from '../../../services/attendance.service';
@@ -27,6 +28,7 @@ export class PaymentsComponent implements OnInit {
   private readonly firmFinance = inject(FirmFinanceService);
 
   @Input() employees: Employee[] = [];
+  @Input() records: AttendanceRecord[] = [];
   @Input() payments: Payment[] = [];
   @Input() allPayments: Payment[] = [];
 
@@ -278,9 +280,7 @@ export class PaymentsComponent implements OnInit {
   }
 
   employeeBalance(employee: Employee): number {
-    const earned = this.allPayments.length
-      ? this.getEmployeeEarned(employee.id)
-      : 0;
+    const earned = this.employeeEarned(employee.id);
 
     const paid = this.allPayments
       .filter(
@@ -293,10 +293,19 @@ export class PaymentsComponent implements OnInit {
     return earned - paid;
   }
 
-  private getEmployeeEarned(employeeId: number): number {
-    // Payment allocation is handled by the existing service/database.
-    // This component does not alter the existing wage calculation.
-    return 0;
+  private employeeEarned(employeeId: number): number {
+    return this.records
+      .filter(record => record.employee_id === employeeId && record.approval_status === 'approved')
+      .reduce((sum, record) => sum + Number(record.earned_amount || 0), 0);
+  }
+
+  employeeBalanceLabel(employee: Employee): string {
+    const balance = this.employeeBalance(employee);
+    return balance > 0 ? 'Pending' : balance < 0 ? 'Advance' : 'Settled';
+  }
+
+  employeeBalanceAmount(employee: Employee): number {
+    return Math.abs(this.employeeBalance(employee));
   }
 
   employeePayments(employeeId: number): Payment[] {

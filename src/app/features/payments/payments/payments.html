@@ -87,6 +87,10 @@
               @if (employee.mobile) {
                 <small>{{ employee.mobile }}</small>
               }
+              <div class="employee-balance" [class.advance]="employeeBalance(employee) < 0" [class.settled]="employeeBalance(employee) === 0">
+                <span>{{ employeeBalanceLabel(employee) }}</span>
+                <strong>{{ currency(employeeBalanceAmount(employee)) }}</strong>
+              </div>
             </div>
           </div>
 

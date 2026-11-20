@@ -69,6 +69,19 @@
   font-weight: 700;
 }
 
+.employee-balance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #9a5b17;
+  font-size: 12px;
+}
+
+.employee-balance strong { font-size: 12px; }
+.employee-balance.settled { color: #16734b; }
+.employee-balance.advance { color: #a34535; }
+
 .outline {
   min-height: 40px;
   padding: 0 16px;
