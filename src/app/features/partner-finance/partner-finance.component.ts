@@ -81,7 +81,9 @@ export class PartnerFinanceComponent
   description = '';
 
   expenseCategory = '';
-  expensePartnerId = 0;
+
+  /** Partner chosen inside the Repay / Partner-Paid-Expense dialogs. */
+  dialogPartnerId = 0;
 
   ngOnInit(): void {
     void this.load();
@@ -240,6 +242,9 @@ export class PartnerFinanceComponent
 
     this.description = '';
 
+    this.dialogPartnerId =
+      this.selectedPartnerId;
+
     this.errorMessage = '';
     this.successMessage = '';
 
@@ -257,7 +262,7 @@ export class PartnerFinanceComponent
     this.description = '';
     this.expenseCategory = '';
 
-    this.expensePartnerId =
+    this.dialogPartnerId =
       this.selectedPartnerId;
 
     this.errorMessage = '';
@@ -285,7 +290,7 @@ export class PartnerFinanceComponent
     const value =
       Number(this.amount);
 
-    if (!this.selectedPartnerId) {
+    if (!this.dialogPartnerId) {
       this.errorMessage =
         'Select a partner.';
       return;
@@ -306,7 +311,7 @@ export class PartnerFinanceComponent
 
       await this.finance.repayPartner({
         partnerId:
-          this.selectedPartnerId,
+          this.dialogPartnerId,
 
         amount:
           value,
@@ -322,6 +327,9 @@ export class PartnerFinanceComponent
       });
 
       this.repaymentOpen = false;
+
+      // Show the passbook of the partner that was just paid.
+      this.selectedPartnerId = this.dialogPartnerId;
 
       this.successMessage =
         'Partner repayment recorded.';
@@ -351,7 +359,7 @@ export class PartnerFinanceComponent
     const value =
       Number(this.amount);
 
-    if (!this.expensePartnerId) {
+    if (!this.dialogPartnerId) {
       this.errorMessage =
         'Select the partner.';
       return;
@@ -379,7 +387,7 @@ export class PartnerFinanceComponent
       await this.finance
         .recordPartnerPaidFirmExpense({
           partnerId:
-            this.expensePartnerId,
+            this.dialogPartnerId,
 
           category:
             this.expenseCategory,
@@ -398,6 +406,8 @@ export class PartnerFinanceComponent
         });
 
       this.expenseOpen = false;
+
+      this.selectedPartnerId = this.dialogPartnerId;
 
       this.successMessage =
         'Partner-paid firm expense recorded.';

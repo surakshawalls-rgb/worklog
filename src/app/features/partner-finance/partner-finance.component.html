@@ -353,31 +353,32 @@
         }
 
 
+        <label>
+          Partner
+
+          <select
+            [(ngModel)]="dialogPartnerId"
+          >
+
+            @for (
+              partner of partners;
+              track partner.id
+            ) {
+
+              <option
+                [ngValue]="partner.id"
+              >
+                {{ partner.partner_name }}
+              </option>
+
+            }
+
+          </select>
+
+        </label>
+
+
         @if (expenseOpen) {
-
-          <label>
-            Partner
-
-            <select
-              [(ngModel)]="expensePartnerId"
-            >
-
-              @for (
-                partner of partners;
-                track partner.id
-              ) {
-
-                <option
-                  [ngValue]="partner.id"
-                >
-                  {{ partner.partner_name }}
-                </option>
-
-              }
-
-            </select>
-
-          </label>
 
           <label>
             Expense Category
