@@ -314,6 +314,26 @@
   letter-spacing: .04em;
 }
 
+.employee-status {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 750;
+  text-transform: capitalize;
+}
+
+.employee-status.active {
+  background: #e8f5ed;
+  color: #257447;
+}
+
+.employee-status.inactive {
+  background: #f1f2f2;
+  color: #65716b;
+}
+
 .employee-mobile {
   display: flex;
   align-items: center;
@@ -476,6 +496,31 @@
 .mark-button:hover {
   background: #e1f1e8;
   border-color: #a9ceb9;
+}
+
+/* Employee status */
+
+.status-button {
+  background: #fff;
+  border: 1px solid #d5e0da;
+}
+
+.status-button.deactivate {
+  color: #9a5d19;
+}
+
+.status-button.deactivate:hover {
+  background: #fff8ed;
+  border-color: #e7c99d;
+}
+
+.status-button.activate {
+  color: #1c6544;
+}
+
+.status-button.activate:hover {
+  background: #edf7f1;
+  border-color: #c7e1d1;
 }
 
 /* Share */

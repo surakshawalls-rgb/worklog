@@ -509,6 +509,29 @@ export class EmployeesComponent {
     }
   }
 
+  async toggleEmployeeStatus(employee: Employee): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+
+    const status = employee.status === 'active' ? 'inactive' : 'active';
+    this.busy.set(true);
+    this.error.set('');
+    this.message.set('');
+
+    try {
+      await this.attendance.updateEmployeeStatus(employee.id, status);
+      this.message.set(
+        `${employee.name} is now ${status}. ${status === 'inactive' ? 'They will not be selected for bulk attendance.' : 'They can now be selected for bulk attendance.'}`
+      );
+      this.refreshRequested.emit();
+    } catch (error) {
+      this.error.set(this.readError(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   shareCredentials(
     employee: Employee
   ): void {

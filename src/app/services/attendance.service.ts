@@ -95,6 +95,10 @@ export class AttendanceService {
       throw error;
     }
   }
+  async updateEmployeeStatus(employeeId: number, status: Employee['status']): Promise<void> {
+    const { error } = await this.client.from('attendance_employees').update({ status }).eq('id', employeeId);
+    if (error) throw error;
+  }
   async deleteEmployee(employeeId: number): Promise<void> {
     const [{ data: attendance, error: attendanceError }, { data: payments, error: paymentError }] = await Promise.all([
       this.client.from('attendance_records').select('id').eq('employee_id', employeeId).limit(1),

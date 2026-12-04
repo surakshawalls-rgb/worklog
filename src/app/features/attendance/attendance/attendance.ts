@@ -413,6 +413,12 @@ export class AttendanceComponent implements OnInit {
   }
 
   toggleBulkEmployee(employeeId: number): void {
+    if (!this.employees().some(
+      employee => employee.id === employeeId && employee.status === 'active'
+    )) {
+      return;
+    }
+
     this.bulkEmployeeIds.update(ids =>
       ids.includes(employeeId)
         ? ids.filter(id => id !== employeeId)
@@ -422,7 +428,12 @@ export class AttendanceComponent implements OnInit {
 
   async submitBulkAttendance(): Promise<void> {
     const user = this.session();
-    const ids = this.bulkEmployeeIds();
+    const activeEmployeeIds = new Set(
+      this.employees()
+        .filter(employee => employee.status === 'active')
+        .map(employee => employee.id)
+    );
+    const ids = this.bulkEmployeeIds().filter(id => activeEmployeeIds.has(id));
     const date = this.bulkAttendanceDate();
 
     if (!user || user.role !== 'admin') {

@@ -85,6 +85,14 @@
                 {{ employee.employee_code }}
               </small>
 
+              <small
+                class="employee-status"
+                [class.active]="employee.status === 'active'"
+                [class.inactive]="employee.status === 'inactive'"
+              >
+                {{ employee.status }}
+              </small>
+
               <small class="employee-mobile">
                 <span aria-hidden="true">☎</span>
                 {{ employee.mobile || 'No mobile number' }}
@@ -151,6 +159,21 @@
             >
               <span class="action-icon" aria-hidden="true">↗</span>
               <span>Share</span>
+            </button>
+
+            <!-- EMPLOYEE STATUS -->
+            <button
+              type="button"
+              class="status-button"
+              [class.deactivate]="employee.status === 'active'"
+              [class.activate]="employee.status === 'inactive'"
+              [disabled]="busy()"
+              (click)="toggleEmployeeStatus(employee)"
+              [attr.aria-label]="(employee.status === 'active' ? 'Deactivate ' : 'Activate ') + employee.name"
+            >
+              <span>
+                {{ employee.status === 'active' ? 'Deactivate' : 'Activate' }}
+              </span>
             </button>
 
             <!-- DELETE -->
