@@ -10,6 +10,22 @@ To allow payments above wages currently owed to be recorded as employee advances
 
 The app cannot apply DDL remotely because the browser only uses the Supabase anon key. Do not put a service-role key in this frontend.
 
+## Missed-attendance reminders
+
+Migration [019_attendance_reminders.sql](./supabase/migrations/019_attendance_reminders.sql) schedules checks every day at 6:00, 7:00, 8:00, and 9:00 PM IST. Each check sends an Android notification for every active employee who has not submitted attendance for that date. Its Full Day and Half Day actions submit attendance directly and are valid only once, for that employee and date.
+
+Before applying the migration, configure the following Supabase Edge Function secrets:
+
+- `FCM_SERVICE_ACCOUNT_JSON`: Firebase service-account JSON with Firebase Cloud Messaging permission.
+- `ATTENDANCE_REMINDER_CRON_SECRET`: a randomly generated secret of at least 32 characters.
+- `APP_SESSION_SECRET`: the same secret used by `partner-finance-passbook`.
+
+In Supabase Vault, add `attendance_reminders_function_url` (the project's Supabase URL), `attendance_reminders_anon_key` (the project's public anon key), and `attendance_reminders_cron_secret` (the same value as the Edge Function secret). Then deploy `attendance-reminders` and apply migration 019. Existing administrators must open the updated Android app once, sign in, and allow notifications so their FCM device tokens are registered for these reminders.
+
+## Android app icon
+
+`assets/icon-only.png`, `assets/icon-foreground.png`, and `assets/icon-background.png` are the Android launcher icon sources. After changing them, regenerate the native Android icon resources with `npx --yes @capacitor/assets@4.0.0 generate --android --assetPath assets`. The separate `public/worklog-icon.png` is used by the web app and does not automatically update Android's launcher icon.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.1.
 
 ## Development server

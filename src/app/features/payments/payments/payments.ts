@@ -34,6 +34,13 @@ export class PaymentsComponent implements OnInit {
 
   @Output() refreshRequested = new EventEmitter<void>();
 
+  get sortedEmployees(): Employee[] {
+    return [...this.employees].sort((first, second) =>
+      Number(second.status === 'active') - Number(first.status === 'active') ||
+      first.name.localeCompare(second.name, 'en-IN', { sensitivity: 'base' })
+    );
+  }
+
   readonly selectedEmployee = signal<Employee | null>(null);
 
   readonly paymentAmount = signal(0);

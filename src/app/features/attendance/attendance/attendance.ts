@@ -70,6 +70,13 @@ export class AttendanceComponent implements OnInit {
 
   readonly correctingRecord = signal<AttendanceRecord | null>(null);
 
+  readonly sortedEmployees = computed(() =>
+    [...this.employees()].sort((first, second) =>
+      Number(second.status === 'active') - Number(first.status === 'active') ||
+      first.name.localeCompare(second.name, 'en-IN', { sensitivity: 'base' })
+    )
+  );
+
   readonly currentEmployee = computed(() =>
     this.selectedEmployee() ??
     this.employees().find(

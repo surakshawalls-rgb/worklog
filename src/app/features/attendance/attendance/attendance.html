@@ -68,7 +68,7 @@
 
     <div class="employee-list">
 
-      @for (employee of employees(); track employee.id) {
+      @for (employee of sortedEmployees(); track employee.id) {
 
         <button
           type="button"
@@ -792,7 +792,7 @@
             </div>
 
             @for (
-              employee of employees();
+              employee of sortedEmployees();
               track employee.id
             ) {
 
@@ -961,7 +961,7 @@
               </div>
 
               @for (
-                employee of employees();
+                employee of sortedEmployees();
                 track employee.id
               ) {
 

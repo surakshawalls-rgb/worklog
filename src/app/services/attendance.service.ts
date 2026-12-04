@@ -44,6 +44,7 @@ export class AttendanceService {
     try { return JSON.parse(localStorage.getItem(this.sessionKey) || 'null') as SessionUser | null; } catch { return null; }
   }
   logout(): void {
+    void this.notificationService.unregisterReminderDevice();
     localStorage.removeItem(this.sessionKey);
     localStorage.removeItem(this.tokenKey);
   }

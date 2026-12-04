@@ -471,48 +471,102 @@ export class NotificationService {
   }
 
   private async saveDeviceToken(token: string): Promise<void> {
-  const userId = this.initializedUserId();
+    const userId = this.initializedUserId();
 
-  if (!userId || !token) {
-    console.warn('[Push] Cannot save token: no logged-in user.');
-    return;
-  }
-
-  const platform =
-    Capacitor.getPlatform() === 'ios'
-      ? 'ios'
-      : 'android';
-
-  try {
-    console.log('[Push] Saving device token...', {
-      userId,
-      platform
-    });
-
-    const { data, error } = await this.supabase.client.rpc(
-      'register_device_token',
-      {
-        p_user_id: userId,
-        p_token: token,
-        p_platform: platform
-      }
-    );
-
-    if (error) {
-      console.error('[Push] RPC ERROR:', error);
-      console.error('[Push] RPC ERROR JSON:', JSON.stringify(error));
-      console.error('[Push] RPC DATA:', data);
+    if (!userId || !token) {
+      console.warn('[Push] Cannot save token: no logged-in user.');
       return;
     }
 
-    console.log(
-      `[Push] Device token registered successfully for user ${userId}.`
-    );
-  } catch (error) {
-    console.error('[Push] RPC EXCEPTION:', error);
-    console.error('[Push] RPC EXCEPTION JSON:', JSON.stringify(error));
+    const platform =
+      Capacitor.getPlatform() === 'ios'
+        ? 'ios'
+        : 'android';
+
+    try {
+      const { error } = await this.supabase.client.rpc(
+        'register_device_token',
+        {
+          p_user_id: userId,
+          p_token: token,
+          p_platform: platform
+        }
+      );
+
+      if (error) {
+        console.error('[Push] Existing device-token registration failed:', error);
+      }
+    } catch (error) {
+      console.error('[Push] Existing device-token registration failed:', error);
+    }
+
+    if (platform !== 'android') {
+      return;
+    }
+
+    const sessionToken = localStorage.getItem('attendance_maintenance_token');
+    const userData = localStorage.getItem('attendance_maintenance_user');
+    if (!sessionToken || !userData) {
+      console.warn('[Push] Reminder device registration skipped: admin session is unavailable.');
+      return;
+    }
+
+    try {
+      const session = JSON.parse(userData) as { id?: number; role?: string };
+      if (session.id !== userId || !session.role) {
+        return;
+      }
+
+      const { error } = await this.supabase.client.functions.invoke(
+        'attendance-reminders',
+        {
+          body: {
+            action: session.role === 'admin'
+              ? 'register-device'
+              : 'unregister-device',
+            token
+          },
+          headers: {
+            Authorization: `Bearer ${sessionToken}`
+          }
+        }
+      );
+
+      if (error) {
+        console.error('[Push] Attendance reminder device registration failed:', error);
+      }
+    } catch (error) {
+      console.error('[Push] Attendance reminder device registration failed:', error);
+    }
   }
-}
+
+  async unregisterReminderDevice(): Promise<void> {
+    const token = this.pushToken;
+    const sessionToken = localStorage.getItem('attendance_maintenance_token');
+    if (!token || !sessionToken) return;
+
+    try {
+      const { error } = await this.supabase.client.functions.invoke(
+        'attendance-reminders',
+        {
+          body: {
+            action: 'unregister-device',
+            token
+          },
+          headers: {
+            Authorization: `Bearer ${sessionToken}`
+          }
+        }
+      );
+      if (error) {
+        console.error('[Push] Attendance reminder device unregistration failed:', error);
+      }
+    } catch (error) {
+      console.error('[Push] Attendance reminder device unregistration failed:', error);
+    } finally {
+      this.pushToken = null;
+    }
+  }
 
   private routeFor(
     action: string | null
