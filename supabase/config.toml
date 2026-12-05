@@ -2,3 +2,6 @@
 
 [functions.partner-finance-passbook]
 verify_jwt = false
+
+[functions.attendance-reminders]
+verify_jwt = false

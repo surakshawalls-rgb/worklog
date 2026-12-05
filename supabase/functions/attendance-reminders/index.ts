@@ -41,6 +41,11 @@ type DeviceRow = {
 let cachedFcmToken: string | null = null;
 let cachedFcmTokenExpiresAt = 0;
 
+function getFcmServiceAccountJson(): string | undefined {
+  return Deno.env.get("FCM_SERVICE_ACCOUNT_JSON") ??
+    Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+}
+
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -144,7 +149,7 @@ async function getFcmAccessToken(): Promise<string> {
     return cachedFcmToken;
   }
 
-  const rawAccount = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
+  const rawAccount = getFcmServiceAccountJson();
   if (!rawAccount) throw new Error("FCM service account is not configured.");
 
   const account = JSON.parse(rawAccount) as {
@@ -221,7 +226,7 @@ async function sendReminderPush(
   slot: number,
   actionToken: string,
 ): Promise<void> {
-  const rawAccount = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
+  const rawAccount = getFcmServiceAccountJson();
   if (!rawAccount) throw new Error("FCM service account is not configured.");
 
   const account = JSON.parse(rawAccount) as { project_id: string };
@@ -366,7 +371,7 @@ async function runReminders(request: Request): Promise<Response> {
   const parts = indiaTimeParts(new Date());
   const hour = Number(parts["hour"]);
   const minute = Number(parts["minute"]);
-  if (hour < 18 || hour > 21 || minute > 10) {
+  if (hour < 18 || hour > 22 || minute > 10) {
     return jsonResponse({
       skipped: true,
       reason: "Outside reminder schedule.",
@@ -414,7 +419,7 @@ async function runReminders(request: Request): Promise<Response> {
     .in("user_id", adminIds);
   if (devicesError) throw devicesError;
   if (
-    devices?.length && (!anonKey || !Deno.env.get("FCM_SERVICE_ACCOUNT_JSON"))
+    devices?.length && (!anonKey || !getFcmServiceAccountJson())
   ) {
     throw new Error("FCM credentials are not configured.");
   }
